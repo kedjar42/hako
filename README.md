@@ -4,6 +4,10 @@ A local web dashboard that logs in to a **Huawei HG8145X6-10** fiber router and 
 
 ## Quick start
 
+**Windows:** double-click `run.bat`. The first time, it installs what it needs and asks for your router password. Then it opens the dashboard in your browser.
+
+**Mac / Linux:**
+
 Run this on a computer connected to your router's network:
 
 ```bash
