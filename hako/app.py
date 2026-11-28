@@ -105,10 +105,30 @@ def create_app(router: HuaweiONT | None = None, ssids: list[int] | None = None) 
     return app
 
 
+def _open_browser_when_ready(url: str, port: int):
+    """Open the dashboard only once the server accepts connections."""
+    import socket
+    import time
+    import webbrowser
+
+    def wait():
+        for _ in range(100):
+            try:
+                socket.create_connection(("127.0.0.1", port), timeout=0.5).close()
+                webbrowser.open(url)
+                return
+            except OSError:
+                time.sleep(0.2)
+    threading.Thread(target=wait, daemon=True).start()
+
+
 def main():
     app = create_app()
     port = int(os.environ.get("HAKO_PORT", "8080"))
-    print(f"hako dashboard: http://127.0.0.1:{port}")
+    url = f"http://127.0.0.1:{port}"
+    print(f"hako dashboard: {url}  (keep this window open)")
+    if os.environ.get("HAKO_OPEN_BROWSER") == "1":
+        _open_browser_when_ready(url, port)
     # Bound to localhost only: anyone who can reach this can change your Wi-Fi access.
     app.run(host="127.0.0.1", port=port)
 
