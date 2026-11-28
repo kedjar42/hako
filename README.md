@@ -4,7 +4,7 @@ A local web dashboard that logs in to a **Huawei HG8145X6-10** fiber router and 
 
 ## Quick start
 
-**Windows:** double-click `run.bat`. The first time, it installs what it needs and asks for the router address (it suggests your PC's default gateway), username and password. Then it opens the dashboard at http://127.0.0.1:8080, which is hako's own page, not the router's. To change the router settings later, type `C` when it starts.
+**Windows:** double-click `run.bat`. The first time, it installs what it needs and asks for the router address (it suggests your PC's default gateway), username and password. Then it opens the dashboard at http://127.0.0.1:8080, which is hako's own page, not the router's. To change the router settings later, type `C` when it starts. If something fails, the window shows the reason and also saves it to `hako.log`.
 
 **Mac / Linux:**
 

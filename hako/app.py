@@ -130,7 +130,8 @@ def main():
     if os.environ.get("HAKO_OPEN_BROWSER") == "1":
         _open_browser_when_ready(url, port)
     # Bound to localhost only: anyone who can reach this can change your Wi-Fi access.
-    app.run(host="127.0.0.1", port=port)
+    from werkzeug.serving import make_server
+    make_server("127.0.0.1", port, app, threaded=True).serve_forever()
 
 
 if __name__ == "__main__":
