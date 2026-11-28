@@ -55,11 +55,13 @@ echo Saved. (To change these later, choose C when starting, or edit .env in Note
 
 :start
 echo.
-echo Starting hako. Your browser will open http://127.0.0.1:8080
+echo Starting hako. Your browser will open http://127.0.0.1:8080 when it is ready
 echo (that is hako's own page - it talks to the router for you).
 echo Keep this window open while you use it.
-start "" http://127.0.0.1:8080
+set HAKO_OPEN_BROWSER=1
 .venv\Scripts\python -m hako.app
+echo.
+echo hako stopped. If you see an error above, send a screenshot of this window.
 pause
 exit /b 0
 
