@@ -29,6 +29,10 @@ def test_normalize_mac():
         normalize_mac("not-a-mac")
 
 
+def test_router_url_without_scheme():
+    assert HuaweiONT(" 192.168.1.1/ ", "u", "p").base_url == "http://192.168.1.1"
+
+
 def test_bad_password(mock):
     with pytest.raises(RouterError):
         HuaweiONT(mock[1], "root", "wrong").login()
