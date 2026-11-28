@@ -77,6 +77,9 @@ class FilterState:
 class HuaweiONT:
     def __init__(self, base_url: str, username: str, password: str,
                  endpoints: Endpoints | None = None, timeout: float = 10.0):
+        base_url = base_url.strip()
+        if "://" not in base_url:  # "192.168.1.1" -> "http://192.168.1.1"
+            base_url = "http://" + base_url
         self.base_url = base_url.rstrip("/")
         self.username = username
         self.password = password

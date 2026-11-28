@@ -23,7 +23,7 @@ from .router import HuaweiONT, RouterError, normalize_mac
 def _load_dotenv():
     env = Path(__file__).resolve().parent.parent / ".env"
     if env.exists():
-        for line in env.read_text().splitlines():
+        for line in env.read_text(encoding="utf-8-sig").splitlines():
             line = line.strip()
             if line and not line.startswith("#") and "=" in line:
                 k, v = line.split("=", 1)
