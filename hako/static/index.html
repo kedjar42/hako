@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>hako · Wi-Fi access</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --fg:#1b1f24; --muted:#667; --line:#e3e6ea;
+          --accent:#2f6fde; --danger:#c8372d; --ok:#1f8a4c; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#14171b; --card:#1d2126; --fg:#e8eaed; --muted:#99a; --line:#2c3138; }
+  }
+  * { box-sizing:border-box }
+  body { margin:0; font:15px/1.45 system-ui,sans-serif; background:var(--bg); color:var(--fg) }
+  main { max-width:760px; margin:0 auto; padding:24px 16px }
+  h1 { font-size:22px; margin:0 0 4px } .sub { color:var(--muted); margin:0 0 20px }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px; margin-bottom:16px }
+  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center }
+  input, select, button { font:inherit; padding:7px 10px; border-radius:7px; border:1px solid var(--line);
+                          background:var(--card); color:var(--fg) }
+  input { flex:1; min-width:180px; font-family:ui-monospace,monospace }
+  button { cursor:pointer } button.primary { background:var(--accent); border-color:var(--accent); color:#fff }
+  button.del { color:var(--danger); padding:4px 10px }
+  h2 { font-size:16px; margin:0 } .head { justify-content:space-between; margin-bottom:10px }
+  ul { list-style:none; padding:0; margin:0 }
+  li { display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-top:1px solid var(--line);
+       font-family:ui-monospace,monospace }
+  .empty { color:var(--muted); padding:8px 0 }
+  #msg { min-height:1.4em; margin:8px 0 0 } .err { color:var(--danger) } .good { color:var(--ok) }
+</style>
+</head>
+<body>
+<main>
+  <h1>Wi-Fi access list</h1>
+  <p class="sub">MAC filter on your HG8145X6 router</p>
+
+  <div class="card">
+    <form id="add" class="row">
+      <input id="mac" placeholder="AA:BB:CC:DD:EE:FF" required autocomplete="off">
+      <select id="ssid"><option value="">All bands</option></select>
+      <button class="primary">Add</button>
+      <button type="button" id="refresh">Refresh</button>
+    </form>
+    <p id="msg"></p>
+  </div>
+
+  <div id="lists"></div>
+</main>
+<script>
+const BANDS = {1: "2.4 GHz", 5: "5 GHz"};
+const $ = s => document.querySelector(s);
+const msg = (t, cls = "") => { $("#msg").textContent = t; $("#msg").className = cls; };
+
+async function api(method, url, data) {
+  const r = await fetch(url, { method, headers: {"Content-Type": "application/json"},
+                               body: data ? JSON.stringify(data) : undefined });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || r.statusText);
+  return j;
+}
+
+function render(filters) {
+  const sel = $("#ssid"), keep = sel.value;
+  sel.innerHTML = '<option value="">All bands</option>' +
+    filters.map(f => `<option value="${f.ssid}">${BANDS[f.ssid] || "WLAN " + f.ssid}</option>`).join("");
+  sel.value = keep;
+
+  $("#lists").replaceChildren(...filters.map(f => {
+    const card = document.createElement("div");
+    card.className = "card";
+    card.innerHTML = `
+      <div class="row head">
+        <h2>${BANDS[f.ssid] || "WLAN " + f.ssid}</h2>
+        <div class="row">
+          <label><input type="checkbox" class="en" ${f.enabled ? "checked" : ""} style="min-width:0;flex:none"> Filter on</label>
+          <select class="mode">
+            <option value="block" ${f.mode === "block" ? "selected" : ""}>Block listed</option>
+            <option value="allow" ${f.mode === "allow" ? "selected" : ""}>Allow only listed</option>
+          </select>
+        </div>
+      </div>
+      <ul></ul>`;
+    const ul = card.querySelector("ul");
+    if (!f.entries.length) ul.innerHTML = '<li class="empty">No devices listed</li>';
+    for (const e of f.entries) {
+      const li = document.createElement("li");
+      li.textContent = e.mac;
+      const b = document.createElement("button");
+      b.className = "del"; b.textContent = "Remove";
+      b.onclick = () => act(() => api("DELETE", "/api/macs", {id: e.id}), `Removed ${e.mac}`);
+      li.append(b); ul.append(li);
+    }
+    const save = () => {
+      const enabled = card.querySelector(".en").checked, mode = card.querySelector(".mode").value;
+      if (enabled && mode === "allow" && !f.entries.length &&
+          !confirm("The allow list is empty. Every device will be blocked from this band, including the one you're on. Continue?")) return load();
+      act(() => api("PUT", `/api/filters/${f.ssid}`, {enabled, mode}), "Filter settings saved");
+    };
+    card.querySelector(".en").onchange = save;
+    card.querySelector(".mode").onchange = save;
+    return card;
+  }));
+}
+
+async function act(fn, ok) {
+  try { msg("Working…"); await fn(); await load(); msg(ok, "good"); }
+  catch (e) { msg(e.message, "err"); }
+}
+async function load() {
+  try { render(await api("GET", "/api/filters")); if ($("#msg").textContent === "Loading…") msg(""); }
+  catch (e) { msg(e.message, "err"); }
+}
+
+$("#add").onsubmit = ev => {
+  ev.preventDefault();
+  const mac = $("#mac").value.trim(), ssid = $("#ssid").value;
+  act(() => api("POST", "/api/macs", {mac, ssid: ssid || null}), `Added ${mac}`)
+    .then(() => { if ($("#msg").className === "good") $("#mac").value = ""; });
+};
+$("#refresh").onclick = () => act(async () => {}, "Refreshed");
+msg("Loading…"); load();
+</script>
+</body>
+</html>
